@@ -11,7 +11,7 @@ func execTool(db *orm.DB) mcp.Tool {
 	return mcp.Tool{
 		Name:        "db_exec",
 		Description: "Execute a SQL statement that modifies data or schema: INSERT, UPDATE, DELETE, CREATE TABLE, ALTER TABLE, DROP TABLE, etc.",
-		Args:        new(ExecArgs),
+		InputSchema: mcp.SchemaOf(new(ExecArgs)),
 		Resource:    "database",
 		Action:      'u',
 		Execute: func(ctx *context.Context, req mcp.Request) (*mcp.Result, error) {

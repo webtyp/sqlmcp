@@ -11,7 +11,7 @@ func queryTool(db *orm.DB) mcp.Tool {
 	return mcp.Tool{
 		Name:        "db_query",
 		Description: "Execute a read-only SQL query (SELECT/WITH) and return the results as text. Use db_exec for INSERT, UPDATE, DELETE, or DDL.",
-		Args:        new(QueryArgs),
+		InputSchema: mcp.SchemaOf(new(QueryArgs)),
 		Resource:    "database",
 		Action:      'r',
 		Execute: func(ctx *context.Context, req mcp.Request) (*mcp.Result, error) {
