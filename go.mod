@@ -4,7 +4,7 @@ go 1.26.8
 
 require (
 	webtyp.com/context v0.0.23
-	webtyp.com/ddl v0.0.62
+	webtyp.com/ddl v0.0.64
 	webtyp.com/fmt v1.0.4
 	webtyp.com/json v0.5.40
 	webtyp.com/mcp v0.3.45
@@ -16,7 +16,7 @@ require (
 require (
 	webtyp.com/base64 v0.0.6 // indirect
 	webtyp.com/calendar v0.1.0 // indirect
-	webtyp.com/crud v0.0.34 // indirect
+	webtyp.com/crud v0.0.41 // indirect
 	webtyp.com/definitioncheck v0.0.14 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/events v0.1.17 // indirect
