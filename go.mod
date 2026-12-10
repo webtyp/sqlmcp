@@ -25,7 +25,7 @@ require (
 	webtyp.com/files v0.0.4 // indirect
 	webtyp.com/filetype v0.1.5 // indirect
 	webtyp.com/msgtype v0.1.2 // indirect
-	webtyp.com/router v0.5.22 // indirect
+	webtyp.com/router v0.5.23 // indirect
 	webtyp.com/securityevent v0.0.2 // indirect
 	webtyp.com/time v0.6.8 // indirect
 	webtyp.com/unixid v0.3.6 // indirect
