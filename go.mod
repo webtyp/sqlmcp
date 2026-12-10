@@ -9,7 +9,7 @@ require (
 	webtyp.com/json v0.5.40
 	webtyp.com/mcp v0.3.45
 	webtyp.com/model v0.2.33
-	webtyp.com/orm v0.12.45
+	webtyp.com/orm v0.12.66
 	webtyp.com/storage v0.2.9
 )
 
