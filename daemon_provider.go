@@ -1,41 +1,37 @@
-//go:build !wasm
-
 package sqlmcp
 
 import (
-	"sync"
-
 	"webtyp.com/context"
 	"webtyp.com/mcp"
 	"webtyp.com/orm"
 )
 
+// DBResolver returns the database and DDL export function for the calling MCP
+// session context (e.g. via ctx.Value(mcp.CtxKeySessionID)).
+type DBResolver func(ctx *context.Context) (*orm.DB, ExportFunc)
+
 // DaemonProvider implements mcp.ToolProvider for the MCP daemon.
-// Tools are registered at startup; SetDB wires the live connection at runtime.
+// Tools are registered once at startup; each call resolves its database from
+// the request context so concurrent MCP agents on different projects never collide.
 type DaemonProvider struct {
-	mu       sync.RWMutex
-	db       *orm.DB
-	exportFn ExportFunc
+	resolve DBResolver
 }
 
-// NewDaemonProvider creates a new DaemonProvider.
-func NewDaemonProvider() *DaemonProvider { return &DaemonProvider{} }
-
-// SetDB swaps the active DB. Call with nil when the project stops.
-func (p *DaemonProvider) SetDB(db *orm.DB) {
-	p.mu.Lock()
-	p.db = db
-	p.mu.Unlock()
+// NewDaemonProvider creates a DaemonProvider that resolves the active database
+// per request through resolve. A nil resolver behaves as "no database configured".
+func NewDaemonProvider(resolve DBResolver) *DaemonProvider {
+	return &DaemonProvider{resolve: resolve}
 }
 
-// SetExportFunc swaps the active DDL export function. Call with nil when the project stops.
-func (p *DaemonProvider) SetExportFunc(fn ExportFunc) {
-	p.mu.Lock()
-	p.exportFn = fn
-	p.mu.Unlock()
+func (p *DaemonProvider) resolveFor(ctx *context.Context) (*orm.DB, ExportFunc) {
+	if p == nil || p.resolve == nil {
+		return nil, nil
+	}
+	return p.resolve(ctx)
 }
 
-// Tools returns db_schema (always), db_query, db_exec — fixed schemas, no DB required.
+// Tools returns db_schema, db_query, db_exec and db_export_schema — fixed schemas,
+// resolving the live database per session on each call.
 func (p *DaemonProvider) Tools() []mcp.Tool {
 	return []mcp.Tool{
 		p.schemaToolD(),
@@ -52,9 +48,7 @@ func (p *DaemonProvider) schemaToolD() mcp.Tool {
 		Resource:    "database",
 		Action:      'r',
 		Execute: func(ctx *context.Context, req mcp.Request) (*mcp.Result, error) {
-			p.mu.RLock()
-			db := p.db
-			p.mu.RUnlock()
+			db, _ := p.resolveFor(ctx)
 			return executeSchema(db, req)
 		},
 	}
@@ -67,9 +61,7 @@ func (p *DaemonProvider) exportToolD() mcp.Tool {
 		Resource:    "database",
 		Action:      'r',
 		Execute: func(ctx *context.Context, req mcp.Request) (*mcp.Result, error) {
-			p.mu.RLock()
-			exportFn := p.exportFn
-			p.mu.RUnlock()
+			_, exportFn := p.resolveFor(ctx)
 			return executeExportSchema(exportFn, req)
 		},
 	}
@@ -83,9 +75,7 @@ func (p *DaemonProvider) queryToolD() mcp.Tool {
 		Resource:    "database",
 		Action:      'r',
 		Execute: func(ctx *context.Context, req mcp.Request) (*mcp.Result, error) {
-			p.mu.RLock()
-			db := p.db
-			p.mu.RUnlock()
+			db, _ := p.resolveFor(ctx)
 			return executeQuery(db, req)
 		},
 	}
@@ -99,9 +89,7 @@ func (p *DaemonProvider) execToolD() mcp.Tool {
 		Resource:    "database",
 		Action:      'u',
 		Execute: func(ctx *context.Context, req mcp.Request) (*mcp.Result, error) {
-			p.mu.RLock()
-			db := p.db
-			p.mu.RUnlock()
+			db, _ := p.resolveFor(ctx)
 			return executeExec(db, req)
 		},
 	}

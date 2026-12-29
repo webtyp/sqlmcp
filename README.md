@@ -45,28 +45,22 @@ for _, tool := range provider.Tools() {
 
 > `db_schema` is only included when `db.RawConn()` implements `ddl.SchemaInspector`.
 
-### DaemonProvider (hot-swap)
+### DaemonProvider (per-session resolution)
 
-Use `DaemonProvider` when the DB connection is wired at runtime (e.g. a dev daemon that connects after the MCP server starts):
+Use `DaemonProvider` when the DB connection is resolved per MCP session at call time (e.g. a multi-agent dev daemon where each `Mcp-Session-Id` works on its own project):
 
 ```go
-provider := sqlmcp.NewDaemonProvider()
+provider := sqlmcp.NewDaemonProvider(func(ctx *context.Context) (*orm.DB, sqlmcp.ExportFunc) {
+    return daemon.DBForSession(ctx.Value(mcp.CtxKeySessionID))
+})
 
 srv, _ := mcp.NewServer(cfg, nil)
-for _, tool := range provider.Tools() {   // registered at startup, DB not required yet
+for _, tool := range provider.Tools() {   // registered at startup, DB resolved per call
     srv.AddTool(tool)
 }
-
-// later, when the project starts:
-provider.SetDB(db)
-provider.SetExportFunc(exportFn)
-
-// when the project stops:
-provider.SetDB(nil)
-provider.SetExportFunc(nil)
 ```
 
-`DaemonProvider` is goroutine-safe. All four tools are always registered; calls before `SetDB` return `"no database configured"`.
+All four tools are always registered; calls whose resolver returns a `nil` DB return `"no database configured"`.
 
 ## Args models
 

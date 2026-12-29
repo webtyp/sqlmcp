@@ -34,7 +34,7 @@ func TestMCP_ToolsList_InputSchemaIsValidJSONSchema(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewServer: %v", err)
 	}
-	tools := NewDaemonProvider().Tools()
+	tools := NewDaemonProvider(nil).Tools()
 	for _, tool := range tools {
 		if e := srv.AddTool(tool); e != nil {
 			t.Fatalf("AddTool %s: %v", tool.Name, e)
